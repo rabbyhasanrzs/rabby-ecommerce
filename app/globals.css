@@ -57,6 +57,14 @@
   --color-champagne: #d8c7ac;
   --color-focus: #7a263a;
 
+  /*
+   * TOKEN ADDITION — 2026-11-29 (home hero slider): Blush, the soft
+   * burgundy tint #EFD9DE from the owner's v2 hero design — the
+   * Tortoise slide's panel colour. New token, no existing value
+   * changed.
+   */
+  --color-blush: #efd9de;
+
   /* Playfair Display for headings/wordmark, Inter for body/UI. */
   --font-display: var(--font-playfair), Georgia, "Times New Roman", serif;
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
@@ -120,4 +128,104 @@ body {
   transform-box: fill-box;
   transform-origin: center;
   animation: face-shape-pulse 2.4s ease-in-out 1s infinite;
+}
+
+/*
+ * Home hero slider (components/hero-slider.tsx) — the owner's v2
+ * design, 2026-11-29. Slides crossfade (opacity + visibility, like
+ * the v2 file); the active slide's copy rises in with staggered
+ * delays and its visual slides in; the product photo bobs gently;
+ * the active tab's bar fills over the autoplay step
+ * (--hero-dur, set by the slider to HERO_AUTOPLAY_MS) and freezes
+ * while the slider is paused (.hero-paused). The
+ * prefers-reduced-motion rule above collapses all of these to their
+ * end state instantly — reduced-motion users see the hero at rest.
+ */
+.hero-slide {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.6s ease,
+    visibility 0s linear 0.6s;
+}
+
+.hero-slide-on {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 0.6s ease,
+    visibility 0s;
+}
+
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes hero-enter {
+  from {
+    opacity: 0;
+    transform: translateX(60px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes hero-bob {
+  from {
+    transform: translateY(-6px);
+  }
+  to {
+    transform: translateY(6px);
+  }
+}
+
+@keyframes hero-fill {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.hero-slide-on .hero-copy > * {
+  animation: hero-rise 0.8s cubic-bezier(0.22, 0.8, 0.3, 1) both;
+}
+
+.hero-slide-on .hero-copy > :nth-child(2) {
+  animation-delay: 0.07s;
+}
+
+.hero-slide-on .hero-copy > :nth-child(3) {
+  animation-delay: 0.14s;
+}
+
+.hero-slide-on .hero-copy > :nth-child(4) {
+  animation-delay: 0.21s;
+}
+
+.hero-slide-on .hero-copy > :nth-child(5) {
+  animation-delay: 0.28s;
+}
+
+.hero-slide-on .hero-visual {
+  animation: hero-enter 1s cubic-bezier(0.22, 0.8, 0.3, 1) both;
+}
+
+.hero-float {
+  animation: hero-bob 5s ease-in-out infinite alternate;
+}
+
+.hero-tab[aria-selected="true"] .hero-fill {
+  animation: hero-fill var(--hero-dur, 6000ms) linear forwards;
+}
+
+.hero-paused .hero-tab[aria-selected="true"] .hero-fill {
+  animation-play-state: paused;
 }

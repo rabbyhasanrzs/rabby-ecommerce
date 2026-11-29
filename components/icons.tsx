@@ -113,6 +113,26 @@ export function ChevronLeftIcon({ className }: IconProps) {
   );
 }
 
+/** Long arrow left — hero slider previous style (owner's v2 design). */
+export function ArrowLeftIcon({ className }: IconProps) {
+  return (
+    <Svg className={className}>
+      <line x1="20" y1="12" x2="4" y2="12" />
+      <polyline points="10 6 4 12 10 18" />
+    </Svg>
+  );
+}
+
+/** Long arrow right — hero slider next style (owner's v2 design). */
+export function ArrowRightIcon({ className }: IconProps) {
+  return (
+    <Svg className={className}>
+      <line x1="4" y1="12" x2="20" y2="12" />
+      <polyline points="14 6 20 12 14 18" />
+    </Svg>
+  );
+}
+
 /** Chevron right — gallery next photo. */
 export function ChevronRightIcon({ className }: IconProps) {
   return (
