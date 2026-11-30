@@ -29,6 +29,12 @@ import {
  * CSS progress bar stay in sync. Only the active slide's headline
  * is an <h1> (the page keeps exactly one H1); the other slides
  * render the same text as a <p>.
+ *
+ * Desktop height fits the viewport (viewport minus the 64px sticky
+ * header, capped at 660px) so the arrows, counter and tabs stay
+ * above the fold on short desktop viewports. The photo circle is a
+ * stronger white (75% fill, 45% ring) so it reads on every slide
+ * background, pale or saturated.
  */
 export default function HeroSlider({ slides }: { slides: HeroSlide[] }) {
   const count = slides.length;
@@ -161,7 +167,7 @@ export default function HeroSlider({ slides }: { slides: HeroSlide[] }) {
       aria-roledescription="carousel"
       role="region"
       data-testid="hero-slider"
-      className={`relative h-[760px] overflow-hidden sm:h-[720px] lg:h-[660px] ${paused ? "hero-paused" : ""}`}
+      className={`relative h-[760px] overflow-hidden sm:h-[720px] lg:h-[min(660px,calc(100dvh-4rem))] ${paused ? "hero-paused" : ""}`}
       style={{ "--hero-dur": `${HERO_AUTOPLAY_MS}ms` } as CSSProperties}
       onPointerDown={(event) => {
         swipeRef.current = { x: event.clientX, y: event.clientY };
@@ -241,10 +247,10 @@ export default function HeroSlider({ slides }: { slides: HeroSlide[] }) {
               <div className="hero-visual order-first relative flex h-full min-h-0 items-center justify-center lg:order-none">
                 <div
                   aria-hidden="true"
-                  className="absolute aspect-square w-[min(80%,42vh)] rounded-full bg-white/55 lg:w-[min(78%,62vh)]"
+                  className="absolute aspect-square w-[min(80%,42vh)] rounded-full bg-white/75 lg:w-[min(78%,62vh)]"
                   style={{
                     boxShadow:
-                      "0 0 0 clamp(14px, 2vw, 28px) rgba(255, 255, 255, 0.28)",
+                      "0 0 0 clamp(14px, 2vw, 28px) rgba(255, 255, 255, 0.45)",
                   }}
                 />
                 <div className="hero-float relative flex h-full w-full items-center justify-center">
