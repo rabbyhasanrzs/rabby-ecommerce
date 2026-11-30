@@ -101,6 +101,24 @@ describe("HeroSlider (owner's v2 design)", () => {
     expect(screen.getByAltText("Round sunglasses")).toBeInTheDocument();
   });
 
+  it("fits the viewport on desktop and the photo circle reads clearly", () => {
+    render(<HeroSlider slides={SLIDES} />);
+
+    // Desktop height is the viewport minus the 64px sticky header,
+    // capped at 660px — the arrows, counter and tabs stay above the
+    // fold on short desktop viewports.
+    expect(screen.getByTestId("hero-slider").className).toContain(
+      "lg:h-[min(660px,calc(100dvh-4rem))]",
+    );
+    // Stronger white circle (75% fill, 45% ring) so it reads on
+    // every slide background, not just the pale ones.
+    const circle = document.querySelector(".hero-visual .rounded-full");
+    expect(circle?.className).toContain("bg-white/75");
+    expect((circle as HTMLElement | null)?.style.boxShadow).toContain(
+      "0.45",
+    );
+  });
+
   it("renders nothing when there are no slides", () => {
     const { container } = render(<HeroSlider slides={[]} />);
     expect(container).toBeEmptyDOMElement();
