@@ -1,7 +1,7 @@
 /**
  * @vitest-environment node
  */
-import { POST as cancelPOST } from "@/app/checkout/payment/cancel/route";
+import { GET as cancelGET, POST as cancelPOST } from "@/app/checkout/payment/cancel/route";
 import { POST as failPOST } from "@/app/checkout/payment/fail/route";
 import { POST as successPOST } from "@/app/checkout/payment/success/route";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -85,6 +85,18 @@ function postReturn(
       body: form,
     }),
   );
+}
+
+function getReturn(
+  handler: (request: Request) => Promise<Response>,
+  path: string,
+  params: Record<string, string>,
+): Promise<Response> {
+  const url = new URL(`http://localhost${path}`);
+  for (const [key, value] of Object.entries(params)) {
+    url.searchParams.set(key, value);
+  }
+  return handler(new Request(url, { method: "GET" }));
 }
 
 beforeEach(() => {
@@ -261,6 +273,64 @@ describe("POST /checkout/payment/fail (S-7)", () => {
 
     expect(response.status).toBe(303);
     expect(response.headers.get("Location")).toContain("payment=failed");
+    expect(markMock).not.toHaveBeenCalled();
+    expect(sendFailedMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("GET /checkout/payment/cancel (S-7)", () => {
+  it("runs the same settle path as POST and redirects with payment=cancelled", async () => {
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url.includes("merchantTransIDvalidationAPI.php")) {
+        return jsonResponse({ ...VALIDATION_OK, status: "CANCELLED" });
+      }
+      throw new Error(`unexpected fetch ${url}`);
+    });
+
+    const response = await getReturn(cancelGET, "/checkout/payment/cancel", {
+      tran_id: REFERENCE,
+      status: "CANCELLED",
+    });
+
+    expect(response.status).toBe(303);
+    expect(response.headers.get("Location")).toBe(
+      "http://localhost/order/confirmation?ref=RB-2026-123456&payment=cancelled",
+    );
+    expect(markMock).toHaveBeenCalledWith(REFERENCE, "failed", SECRET);
+    expect(sendFailedMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("redirects home for a malformed return (no tran_id)", async () => {
+    const response = await getReturn(cancelGET, "/checkout/payment/cancel", {
+      status: "CANCELLED",
+    });
+
+    expect(response.status).toBe(303);
+    expect(response.headers.get("Location")).toBe("http://localhost/");
+    expect(getGatewayOrderMock).not.toHaveBeenCalled();
+  });
+
+  it("redirects with payment=cancelled but marks nothing when the query says PROCESSING", async () => {
+    // The sandbox reports a cancelled transaction as PROCESSING,
+    // so the settle cannot confirm the failure and the order stays
+    // pending by design — the GET fix only removes the 405, it
+    // does not change this.
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url.includes("merchantTransIDvalidationAPI.php")) {
+        return jsonResponse({ ...VALIDATION_OK, status: "PROCESSING" });
+      }
+      throw new Error(`unexpected fetch ${url}`);
+    });
+
+    const response = await getReturn(cancelGET, "/checkout/payment/cancel", {
+      tran_id: REFERENCE,
+      status: "CANCELLED",
+    });
+
+    expect(response.status).toBe(303);
+    expect(response.headers.get("Location")).toBe(
+      "http://localhost/order/confirmation?ref=RB-2026-123456&payment=cancelled",
+    );
     expect(markMock).not.toHaveBeenCalled();
     expect(sendFailedMock).not.toHaveBeenCalled();
   });
