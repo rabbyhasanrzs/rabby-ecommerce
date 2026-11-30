@@ -15,23 +15,6 @@ import {
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { mockedResolveHeroPhoto } = vi.hoisted(() => ({
-  // Default: the photo exists. Tests that need the no-photo hero
-  // override this with mockReturnValueOnce(null).
-  mockedResolveHeroPhoto: vi.fn((): string | null => "/images/hero.jpg"),
-}));
-
-/**
- * The hero photo is a binary the owner uploads later, so it is NOT
- * in the repo — the real resolveHeroPhoto() reads the filesystem and
- * returns null in a fresh checkout / CI. Mock it so this file's
- * assertions are the same in every environment; the filesystem
- * behaviour itself is covered by lib/__tests__/hero-photo.test.ts.
- */
-vi.mock("@/lib/hero-photo", () => ({
-  resolveHeroPhoto: mockedResolveHeroPhoto,
-}));
-
 vi.mock("next/server", () => ({
   connection: vi.fn(async () => {}),
 }));
@@ -191,50 +174,22 @@ describe("Home page (S-5 build-out)", () => {
   // PDP links) is covered in hero-slider-section.test.tsx, which
   // awaits the async section directly. jsdom cannot stream an async
   // server component behind Suspense — render(<Home />) stays on
-  // the fallback — so Home-level hero tests assert the fallback
-  // path here; the streamed slider is verified on staging.
-  it("renders the static hero — one H1, subcopy, Shop sunglasses CTA, and the hero photo — when the catalogue cannot be loaded", () => {
+  // the fallback — so Home-level hero tests assert the skeleton
+  // here; the streamed slider is verified on staging.
+  it("renders the loading skeleton — no old headline, no photo, no link — while the slider streams in", () => {
     mockedGetProductBySlug.mockRejectedValue(
       new CatalogueUnavailableError(),
     );
     render(<Home />);
 
+    expect(screen.getByTestId("hero-skeleton")).toBeInTheDocument();
+    // The old S-5 static hero never appears, not even briefly.
     expect(
-      screen.getByRole("heading", {
-        level: 1,
-        name: "Find sunglasses that fit you.",
-      }),
-    ).toBeInTheDocument();
+      screen.queryByText("Find sunglasses that fit you."),
+    ).not.toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "Shop sunglasses" }),
-    ).toHaveAttribute("href", "/sunglasses");
-    // Hero photo mocked present (see the mock above): a real <img>,
-    // not a placeholder.
-    expect(
-      screen.getByAltText(
-        "Woman wearing white sunglasses outdoors in bright sunlight",
-      ),
-    ).toBeInTheDocument();
-  });
-
-  it("renders a finished typographic hero with no image when the photo is absent", () => {
-    mockedGetProductBySlug.mockRejectedValue(
-      new CatalogueUnavailableError(),
-    );
-    // The fallback renders once as the Suspense fallback and once as
-    // the resolved section, so the photo stays absent for both.
-    mockedResolveHeroPhoto.mockReturnValue(null);
-    render(<Home />);
-
-    expect(
-      screen.getByRole("heading", {
-        level: 1,
-        name: "Find sunglasses that fit you.",
-      }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "Shop sunglasses" }),
-    ).toHaveAttribute("href", "/sunglasses");
+      screen.queryByRole("link", { name: "Shop sunglasses" }),
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByAltText(
         "Woman wearing white sunglasses outdoors in bright sunlight",

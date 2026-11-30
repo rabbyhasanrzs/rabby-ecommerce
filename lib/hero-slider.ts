@@ -84,7 +84,7 @@ export const HERO_AUTOPLAY_MS = 6000;
  * A product that is missing (inactive / deleted) or has no photo is
  * skipped — the slider shows the remaining styles instead of a
  * broken slide. Returns [] when nothing can be shown; the caller
- * renders the static hero instead.
+ * renders the empty state instead.
  */
 export function buildHeroSlides(
   products: (ProductDetail | null)[],
