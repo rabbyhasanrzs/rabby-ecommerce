@@ -1,66 +1,35 @@
 import HomeCatalogueSections from "@/components/home-catalogue-sections";
+import HeroSliderSection, {
+  HeroFallback,
+} from "@/components/hero-slider-section";
 import HomeReviews from "@/components/home-reviews";
 import TrustStrip from "@/components/trust-strip";
-import { resolveHeroPhoto } from "@/lib/hero-photo";
-import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 
 /**
  * Home — S-5 build-out (replaces the S-0 placeholder).
  *
- * Hero (headline + subcopy + "Shop sunglasses" CTA + hero image),
- * TrustStrip, Shop by category + New arrivals from the live
- * catalogue, Find your fit teaser, customer reviews (once real —
- * the section renders nothing until the first approved review
- * exists), FAQ teaser. No "Placeholder" badges anywhere. One H1
- * (the hero headline), section headings H2.
+ * Hero (owner's v2 slider, 2026-11-29: four style slides wired to
+ * the live catalogue, replacing the S-5 static hero), TrustStrip,
+ * Shop by category + New arrivals from the live catalogue, Find your
+ * fit teaser, customer reviews (once real — the section renders
+ * nothing until the first approved review exists), FAQ teaser. No
+ * "Placeholder" badges anywhere. One H1 (the active slide's style
+ * name, or the static hero's headline when the slider cannot load).
  *
- * Hero copy claims nothing that does not exist: no prices, no stock,
- * no features. The hero photo is optional — resolveHeroPhoto()
- * checks for public/images/hero.jpg (or .webp) at render time; when
- * the file is absent (before the owner uploads it via the GitHub web
- * UI) the hero renders as a styled typographic hero with NO <img>
- * tag and no error text.
+ * The slider is an async server component in Suspense: the static
+ * hero (HeroFallback) renders first and stays when the catalogue
+ * cannot supply any slide, so the hero never looks broken or empty.
  */
 export default function Home() {
-  const heroPhoto = resolveHeroPhoto();
-
   return (
     <main className="flex flex-1 flex-col">
-      {/* Hero: image above copy on mobile, copy left / image right on desktop. */}
-      <section className="mx-auto w-full max-w-7xl px-4 py-12 md:px-8 md:py-16">
-        <div className="grid items-center gap-8 lg:grid-cols-2 lg:gap-12">
-          {heroPhoto ? (
-            <div className="relative aspect-[3/2] w-full overflow-hidden rounded-lg border border-border bg-background-subtle shadow-sm lg:order-2">
-              <Image
-                src={heroPhoto}
-                alt="Woman wearing white sunglasses outdoors in bright sunlight"
-                fill
-                priority
-                sizes="(max-width: 1024px) 100vw, 50vw"
-                className="object-cover"
-              />
-            </div>
-          ) : null}
-          <div className={heroPhoto ? "lg:order-1" : ""}>
-            <h1 className="max-w-2xl font-display text-4xl font-bold leading-tight tracking-tight text-text md:text-5xl">
-              Find sunglasses that fit you.
-            </h1>
-            <p className="mt-4 max-w-xl text-lg leading-relaxed text-text-secondary">
-              Browse sunglasses in Bangladeshi Taka (৳), with delivery
-              across Bangladesh. Pick a frame you like, check the fit,
-              and order as a guest — no account needed.
-            </p>
-            <Link
-              href="/sunglasses"
-              className="mt-8 inline-flex h-12 items-center rounded-md bg-action px-6 text-base font-semibold text-text-inverse transition-colors hover:bg-action-hover active:bg-action-active"
-            >
-              Shop sunglasses
-            </Link>
-          </div>
-        </div>
-      </section>
+      {/* Hero slider — streams in; the static hero shows first and
+          stays when the catalogue cannot supply any slide. */}
+      <Suspense fallback={<HeroFallback />}>
+        <HeroSliderSection />
+      </Suspense>
 
       <TrustStrip />
 

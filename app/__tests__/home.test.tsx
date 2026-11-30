@@ -2,11 +2,14 @@ import Home from "@/app/page";
 import HomeCatalogueSections from "@/components/home-catalogue-sections";
 import {
   CatalogueUnavailableError,
+  getProductBySlug,
   listActivities,
   listCategories,
   listProducts,
   type Activity,
   type Category,
+  type ProductDetail,
+  type ProductImage,
   type ProductSummary,
 } from "@/lib/supabase/catalog";
 import { render, screen } from "@testing-library/react";
@@ -58,12 +61,14 @@ vi.mock("@/lib/supabase/catalog", async (importOriginal) => {
     listActivities: vi.fn(),
     listCategories: vi.fn(),
     listProducts: vi.fn(),
+    getProductBySlug: vi.fn(),
   };
 });
 
 const mockedListActivities = vi.mocked(listActivities);
 const mockedListCategories = vi.mocked(listCategories);
 const mockedListProducts = vi.mocked(listProducts);
+const mockedGetProductBySlug = vi.mocked(getProductBySlug);
 
 const CATEGORIES: Category[] = [
   { id: "c1", slug: "women", name: "Women", sort_order: 1 },
@@ -102,6 +107,71 @@ const NEWEST_FIVE = [
   product("1", "p-one", "Oldest One", "2026-11-16T00:00:00Z"),
 ];
 
+// Hero slider fixtures — the four styles wired to their real
+// catalogue products, with live demo prices.
+function heroImage(storage_path: string): ProductImage {
+  return {
+    id: `img-${storage_path}`,
+    storage_path,
+    alt_text: null,
+    sort_order: 1,
+    is_primary: true,
+  };
+}
+
+function heroProduct(
+  slug: string,
+  name: string,
+  price_bdt: number,
+  storage_path: string,
+): ProductDetail {
+  return {
+    id: `id-${slug}`,
+    slug,
+    name,
+    description: `${name} description`,
+    category_id: "c1",
+    category_slug: "women",
+    category_name: "Women",
+    activities: [],
+    price_bdt,
+    stock_total: 5,
+    is_demo: true,
+    created_at: "2026-11-20T00:00:00Z",
+    primary_image: null,
+    variants: [],
+    images: [heroImage(storage_path)],
+    measurements: null,
+  };
+}
+
+const HERO_PRODUCTS = [
+  heroProduct(
+    "sample-round-a",
+    "SAMPLE Round A",
+    950,
+    "/images/sample-round-a.webp",
+  ),
+  heroProduct(
+    "sample-aviator-a",
+    "SAMPLE Aviator A",
+    1450,
+    "/images/sample-aviator-a.webp",
+  ),
+  heroProduct(
+    "sample-square-gold-a",
+    "SAMPLE Square Gold A",
+    2400,
+    "/images/sample-square-gold-a.jpg",
+  ),
+  heroProduct(
+    "sample-tortoise-a",
+    "SAMPLE Tortoise A",
+    1900,
+    "/images/sample-tortoise-a.webp",
+  ),
+];
+
 beforeEach(() => {
   vi.clearAllMocks();
   mockedListActivities.mockResolvedValue([]);
@@ -110,10 +180,23 @@ beforeEach(() => {
     products: NEWEST_FIVE,
     total: 5,
   });
+  mockedGetProductBySlug.mockImplementation(async (slug: string) => {
+    const found = HERO_PRODUCTS.find((item) => item.slug === slug);
+    return found ?? null;
+  });
 });
 
 describe("Home page (S-5 build-out)", () => {
-  it("renders the hero — one H1, subcopy, Shop sunglasses CTA, and the hero photo when present", () => {
+  // The slider itself (catalogue loads -> four slides, live prices,
+  // PDP links) is covered in hero-slider-section.test.tsx, which
+  // awaits the async section directly. jsdom cannot stream an async
+  // server component behind Suspense — render(<Home />) stays on
+  // the fallback — so Home-level hero tests assert the fallback
+  // path here; the streamed slider is verified on staging.
+  it("renders the static hero — one H1, subcopy, Shop sunglasses CTA, and the hero photo — when the catalogue cannot be loaded", () => {
+    mockedGetProductBySlug.mockRejectedValue(
+      new CatalogueUnavailableError(),
+    );
     render(<Home />);
 
     expect(
@@ -135,7 +218,12 @@ describe("Home page (S-5 build-out)", () => {
   });
 
   it("renders a finished typographic hero with no image when the photo is absent", () => {
-    mockedResolveHeroPhoto.mockReturnValueOnce(null);
+    mockedGetProductBySlug.mockRejectedValue(
+      new CatalogueUnavailableError(),
+    );
+    // The fallback renders once as the Suspense fallback and once as
+    // the resolved section, so the photo stays absent for both.
+    mockedResolveHeroPhoto.mockReturnValue(null);
     render(<Home />);
 
     expect(
