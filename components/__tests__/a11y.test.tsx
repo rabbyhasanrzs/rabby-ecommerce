@@ -20,21 +20,25 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
  * Coordinator fix (assembly): vitest-axe 0.1.0 augments the old `Vi`
- * namespace, which Vitest 4 no longer uses for `Assertion` — so
+ * namespace, which Vitest stopped using for `Assertion` — so
  * `toHaveNoViolations()` type-checked as missing even though the
  * runtime matcher (registered below via expect.extend) works.
  *
- * This is vitest-axe's documented empty-interface augmentation.
- * The three disabled rules are deliberate, not sloppy: the type
- * parameter must match vitest's `Assertion<T = any>` exactly or
- * tsc fails with TS2428, and the matcher methods come from
- * `AxeMatchers`, so the interfaces declare no members of their own.
+ * This is vitest-axe's documented empty-interface augmentation,
+ * on the extension point Vitest 5 prescribes: the migration guide
+ * says custom matchers must augment `Matchers<R, T>` (augmenting
+ * `Assertion` no longer merges — Vitest 5 declares
+ * `Assertion<R, T>` and `Matchers` is the interface it extends).
+ * Augmenting `Matchers` adds the matcher to instance assertions,
+ * asymmetric matchers, and the type accepted by `expect.extend`,
+ * so no separate `AsymmetricMatchersContaining` augmentation is
+ * needed. The disabled rule is deliberate, not sloppy: the matcher
+ * methods come from `AxeMatchers`, so the interface declares no
+ * members of its own.
  */
 declare module "vitest" {
-  // eslint-disable-next-line @typescript-eslint/no-empty-object-type, @typescript-eslint/no-explicit-any, @typescript-eslint/no-unused-vars
-  interface Assertion<T = any> extends AxeMatchers {}
-  // eslint-disable-next-line @typescript-eslint/no-empty-object-type
-  interface AsymmetricMatchersContaining extends AxeMatchers {}
+  // eslint-disable-next-line @typescript-eslint/no-empty-object-type, @typescript-eslint/no-unused-vars
+  interface Matchers<R, T> extends AxeMatchers {}
 }
 
 expect.extend(matchers);
