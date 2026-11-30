@@ -1,4 +1,5 @@
 import HeroSliderSection, {
+  HeroEmpty,
   HeroFallback,
 } from "@/components/hero-slider-section";
 import {
@@ -9,14 +10,6 @@ import {
 } from "@/lib/supabase/catalog";
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-
-const { mockedResolveHeroPhoto } = vi.hoisted(() => ({
-  mockedResolveHeroPhoto: vi.fn((): string | null => "/images/hero.jpg"),
-}));
-
-vi.mock("@/lib/hero-photo", () => ({
-  resolveHeroPhoto: mockedResolveHeroPhoto,
-}));
 
 vi.mock("next/server", () => ({
   connection: vi.fn(async () => {}),
@@ -102,26 +95,27 @@ describe("HeroSliderSection", () => {
     expect(screen.getAllByRole("tab")).toHaveLength(4);
   });
 
-  it("renders the static hero when the catalogue cannot be loaded", async () => {
+  it("renders the empty state when the catalogue cannot be loaded", async () => {
     mockedGetProductBySlug.mockRejectedValue(
       new CatalogueUnavailableError(),
     );
     render(await HeroSliderSection());
 
     expect(
-      screen.getByRole("heading", {
+      screen.getByRole("link", { name: "Shop sunglasses" }),
+    ).toHaveAttribute("href", "/sunglasses");
+    // The old static hero never appears — no headline, no photo.
+    expect(
+      screen.queryByRole("heading", {
         level: 1,
         name: "Find sunglasses that fit you.",
       }),
-    ).toBeInTheDocument();
+    ).not.toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "Shop sunglasses" }),
-    ).toHaveAttribute("href", "/sunglasses");
-    expect(
-      screen.getByAltText(
+      screen.queryByAltText(
         "Woman wearing white sunglasses outdoors in bright sunlight",
       ),
-    ).toBeInTheDocument();
+    ).not.toBeInTheDocument();
   });
 
   it("skips a missing product instead of showing a broken slide", async () => {
@@ -144,19 +138,22 @@ describe("HeroSliderSection", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("renders the static hero when no product can be shown", async () => {
+  it("renders the empty state when no product can be shown", async () => {
     mockedGetProductBySlug.mockResolvedValue(null);
     render(await HeroSliderSection());
 
     expect(
-      screen.getByRole("heading", {
+      screen.getByRole("link", { name: "Shop sunglasses" }),
+    ).toHaveAttribute("href", "/sunglasses");
+    expect(
+      screen.queryByRole("heading", {
         level: 1,
         name: "Find sunglasses that fit you.",
       }),
-    ).toBeInTheDocument();
+    ).not.toBeInTheDocument();
   });
 
-  it("renders the static hero when the products have no photos", async () => {
+  it("renders the empty state when the products have no photos", async () => {
     mockedGetProductBySlug.mockImplementation(async (slug: string) => {
       const found = PRODUCTS.find((product) => product.slug === slug);
       return found ? { ...found, images: [] } : null;
@@ -164,29 +161,44 @@ describe("HeroSliderSection", () => {
     render(await HeroSliderSection());
 
     expect(
-      screen.getByRole("heading", {
+      screen.getByRole("link", { name: "Shop sunglasses" }),
+    ).toHaveAttribute("href", "/sunglasses");
+    expect(
+      screen.queryByRole("heading", {
         level: 1,
         name: "Find sunglasses that fit you.",
       }),
-    ).toBeInTheDocument();
+    ).not.toBeInTheDocument();
   });
 });
 
-describe("HeroFallback (S-5 static hero)", () => {
-  it("renders a finished typographic hero with no image when the photo is absent", () => {
-    mockedResolveHeroPhoto.mockReturnValueOnce(null);
+describe("HeroFallback (loading skeleton)", () => {
+  it("renders a neutral skeleton with no headline, link or photo", () => {
     render(<HeroFallback />);
 
+    expect(screen.getByTestId("hero-skeleton")).toBeInTheDocument();
+    expect(screen.getByText("Loading sunglasses…")).toBeInTheDocument();
+    expect(screen.queryByRole("heading")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
     expect(
-      screen.getByRole("heading", {
-        level: 1,
-        name: "Find sunglasses that fit you.",
-      }),
-    ).toBeInTheDocument();
+      screen.queryByText("Find sunglasses that fit you."),
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByAltText(
         "Woman wearing white sunglasses outdoors in bright sunlight",
       ),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("HeroEmpty", () => {
+  it("renders only the Shop link — no headline, no photo", () => {
+    render(<HeroEmpty />);
+
+    expect(
+      screen.getByRole("link", { name: "Shop sunglasses" }),
+    ).toHaveAttribute("href", "/sunglasses");
+    expect(screen.queryByRole("heading")).not.toBeInTheDocument();
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
   });
 });

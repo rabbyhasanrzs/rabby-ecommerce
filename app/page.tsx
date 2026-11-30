@@ -16,17 +16,20 @@ import { Suspense } from "react";
  * fit teaser, customer reviews (once real — the section renders
  * nothing until the first approved review exists), FAQ teaser. No
  * "Placeholder" badges anywhere. One H1 (the active slide's style
- * name, or the static hero's headline when the slider cannot load).
+ * name; a plain Shop link when the slider cannot load).
  *
- * The slider is an async server component in Suspense: the static
- * hero (HeroFallback) renders first and stays when the catalogue
- * cannot supply any slide, so the hero never looks broken or empty.
+ * The slider is an async server component in Suspense: a neutral
+ * skeleton in the slider's shape (HeroFallback) renders first while
+ * the slider streams in, and a plain Shop link (HeroEmpty) renders
+ * when the catalogue cannot supply any slide. The old static hero
+ * never appears.
  */
 export default function Home() {
   return (
     <main className="flex flex-1 flex-col">
-      {/* Hero slider — streams in; the static hero shows first and
-          stays when the catalogue cannot supply any slide. */}
+      {/* Hero slider — streams in; a neutral skeleton shows first
+          while loading, and a plain Shop link shows when the
+          catalogue cannot supply any slide. */}
       <Suspense fallback={<HeroFallback />}>
         <HeroSliderSection />
       </Suspense>
